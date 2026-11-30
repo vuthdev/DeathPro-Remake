@@ -19,6 +19,7 @@ import org.firestorm.deathproRemake.eventlistener.OnPostRespawnListener
 import org.firestorm.deathproRemake.eventlistener.OnQuitListener
 import org.firestorm.deathproRemake.eventlistener.OnRespawnListener
 import org.firestorm.deathproRemake.eventlistener.SpawnMessageSuppressor
+import org.firestorm.deathproRemake.integration.auth.AuthGate
 import org.firestorm.deathproRemake.manager.CorpseTaskManager
 import org.firestorm.deathproRemake.manager.GhostTaskManager
 import org.firestorm.deathproRemake.common.utils.UpdateChecker
@@ -54,6 +55,8 @@ class DeathproRemake : JavaPlugin() {
         private set
     lateinit var updateChecker: UpdateChecker
         private set
+    lateinit var authGate: AuthGate
+        private set
 
     override fun onLoad() {
         PacketEvents.setAPI(SpigotPacketEventsBuilder.build(this))
@@ -74,6 +77,8 @@ class DeathproRemake : JavaPlugin() {
 
         loadConfig()
 
+        authGate = AuthGate(this)
+
         registerListener()
         registerService()
 
@@ -85,6 +90,8 @@ class DeathproRemake : JavaPlugin() {
 
         // load all ghost from db into cache
         loadAllGhostsIntoCache()
+
+        Bukkit.getScheduler().runTaskTimer(this, Runnable { authGate.tick() }, 20L, 20L)
 
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, Runnable {
             val snapshot = CountdownStore.snapshot()
@@ -98,6 +105,8 @@ class DeathproRemake : JavaPlugin() {
 
     override fun onDisable() {
         clogger.info("&cplugin stopped".color())
+
+        authGate.clearAll()
 
         // clear corpse task
         CorpseTaskManager.cancelAll()

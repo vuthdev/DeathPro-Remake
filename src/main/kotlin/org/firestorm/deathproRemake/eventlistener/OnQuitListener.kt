@@ -22,6 +22,7 @@ class OnQuitListener(
     fun onQuit(e: PlayerQuitEvent) {
         val player = e.player
         val uuid = player.uniqueId
+        p.authGate.clear(uuid)
         val live = CountdownStore.remove(uuid) ?: return
 
         if (player.isGhost()) {

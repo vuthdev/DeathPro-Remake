@@ -23,6 +23,12 @@ class OnJoinListener(private val p: DeathproRemake): BaseListener(p) {
                 if (!player.isOnline) return@Runnable
 
                 p.corpseService.restoreCorpse(player)
+
+                if (p.authGate.shouldDefer(player)) {
+                    p.authGate.markPending(player.uniqueId)
+                    return@Runnable
+                }
+
                 p.ghostService.restoreGhostMode(player)
             }, 10L)
         }
