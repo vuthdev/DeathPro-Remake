@@ -7,6 +7,7 @@ class DeathProConfig(private val plugin: DeathproRemake) {
     lateinit var ghost: GhostConfig  private set
     lateinit var corpse: CorpseConfig private set
     lateinit var updateCheckerConfig: UpdateCheckerConfig private set
+    lateinit var authConfig: AuthConfig private set
 
     init { load() }
 
@@ -20,5 +21,6 @@ class DeathProConfig(private val plugin: DeathproRemake) {
         ghost = GhostConfig(cfg)
         corpse = CorpseConfig(cfg)
         updateCheckerConfig = UpdateCheckerConfig(cfg)
+        authConfig = AuthConfig(cfg)
     }
 }

@@ -11,6 +11,7 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.codemc.io/repository/maven-releases/")
+    maven("https://repo.nickuc.com/maven2/")
 }
 
 dependencies {
@@ -30,6 +31,9 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     implementation("com.mojang:brigadier:1.0.500")
     implementation(kotlin("reflect"))
+
+    compileOnly("fr.xephi:authme:5.7.0")
+    compileOnly("com.nickuc.login:api:10.4")
 }
 
 version = project.property("version") as String

@@ -18,7 +18,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.firestorm.deathproRemake.DeathproRemake
 import org.firestorm.deathproRemake.base.BaseListener
-import org.firestorm.deathproRemake.common.extension.isGhost
+import org.firestorm.deathproRemake.common.extension.isActiveGhost
 
 class OnGhostStateListener(private val p: DeathproRemake): BaseListener(p) {
 
@@ -26,7 +26,7 @@ class OnGhostStateListener(private val p: DeathproRemake): BaseListener(p) {
     fun onBlockBreak(e: BlockBreakEvent) {
         val player = e.player
 
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
@@ -34,7 +34,7 @@ class OnGhostStateListener(private val p: DeathproRemake): BaseListener(p) {
     fun onBlockPlace(e: BlockPlaceEvent) {
         val player = e.player
 
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
@@ -42,77 +42,77 @@ class OnGhostStateListener(private val p: DeathproRemake): BaseListener(p) {
     fun onPlayerTakeDamage(e: EntityDamageEvent) {
         val player = e.entity as? Player ?: return
 
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onEntityDamageByEntity(e: EntityDamageByEntityEvent) {
         val player = e.damager as? Player ?: return
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onPlayerInteract(e: PlayerInteractEvent) {
         val player = e.player
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onPlayerEntityInteract(e: PlayerInteractEntityEvent) {
         val player = e.player
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onInventoryClick(e: InventoryClickEvent) {
         val player = e.whoClicked as? Player ?: return
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onInventoryOpen(e: InventoryOpenEvent) {
         val player = e.player as? Player ?: return
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
      fun onPlayerDropItem(e: PlayerDropItemEvent) {
          val player = e.player
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
          e.isCancelled = true
      }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onEntityPickupItem(e: EntityPickupItemEvent) {
         val player = e.entity as? Player ?: return
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun foodLevelChange(e: FoodLevelChangeEvent) {
         val player = e.entity as? Player ?: return
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onRegainingHealth(e: EntityRegainHealthEvent) {
         val player = e.entity as? Player ?: return
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onPlayerSwingingHand(e: PlayerAnimationEvent) {
         val player = e.player
-        if (!player.isGhost()) return
+        if (!player.isActiveGhost()) return
         e.isCancelled = true
     }
 }
