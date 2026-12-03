@@ -123,12 +123,11 @@ class DeathproRemake : JavaPlugin() {
 
     fun loadConfig() {
         deathProConfig = DeathProConfig(this)
-        messageConfig = MessageConfig(this)
+        messageConfig = MessageConfig(deathProConfig)
     }
 
     fun reloadAllConfig() {
         deathProConfig.reload()
-        messageConfig.reload()
     }
 
     fun registerListener() {

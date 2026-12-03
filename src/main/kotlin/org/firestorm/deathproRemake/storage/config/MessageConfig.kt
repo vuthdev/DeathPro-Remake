@@ -1,53 +1,24 @@
 package org.firestorm.deathproRemake.storage.config
 
 import net.kyori.adventure.text.Component
-import org.bukkit.configuration.file.YamlConfiguration
-import org.firestorm.deathproRemake.DeathproRemake
-import org.firestorm.deathproRemake.common.constants.MessageConstants
-import org.firestorm.deathproRemake.common.extension.color
 import org.firestorm.deathproRemake.common.extension.formatColor
-import java.io.File
 
-class MessageConfig(private val plugin: DeathproRemake) {
+class MessageConfig(private val config: DeathProConfig) {
 
-    private val file = File(plugin.dataFolder, "messages.yml")
-    private lateinit var cfg: YamlConfiguration
+    private val messages get() = config.messages
 
-    init {
-        if (!file.exists()) plugin.saveResource("messages.yml", false)
-        load()
-    }
+    val ghostTitle get() = bare(messages.ghost.title)
+    val ghostRespawned get() = bare(messages.ghost.respawned)
+    val ghostCantInteract get() = prefixed(messages.ghost.cantInteract)
+    val ghostCantCommand get() = prefixed(messages.ghost.cantCommand)
 
-    fun reload() = load()
+    fun ghostSubtitle(time: Int) = bare(messages.ghost.subtitle, "time" to time)
 
-    private fun load() {
-        cfg = YamlConfiguration.loadConfiguration(file)
-    }
+    fun rawPrefix(): String = messages.prefix
 
-    val ghostTitle get() = bare(MessageConstants.Ghost.TITLE)
-    val ghostSubtitle get() = bare(MessageConstants.Ghost.SUBTITLE)
-    val ghostRespawned get() = bare(MessageConstants.Ghost.RESPAWNED)
-    val ghostCantInteract get() = get(MessageConstants.Ghost.CANT_INTERACT)
-    val ghostCantCommand get() = get(MessageConstants.Ghost.CANT_COMMAND)
+    private fun bare(text: String, vararg placeholders: Pair<String, Any>): Component =
+        text.formatColor(*placeholders)
 
-    fun ghostSubtitle(time: Int) = bare(MessageConstants.Ghost.SUBTITLE, "time" to time)
-
-    private fun raw(key: String, default: String = ""): String =
-        cfg.getString(key, default) ?: default
-
-    // returns Component — with prefix
-    fun get(key: String, vararg placeholders: Pair<String, Any>): Component =
-        (rawPrefix() + raw(key)).formatColor(*placeholders)
-
-    // returns Component — no prefix
-    fun bare(key: String, vararg placeholders: Pair<String, Any>): Component =
-        raw(key).formatColor(*placeholders)
-
-    // returns Component — no prefix, custom default
-    fun bareOrDefault(key: String, default: String): Component =
-        raw(key, default).color()
-
-    // raw string prefix (needed for concatenation before colorizing)
-    fun rawPrefix(): String =
-        raw(MessageConstants.PREFIX, "&f[&c&lDEATHPRO&f] ")
+    private fun prefixed(text: String, vararg placeholders: Pair<String, Any>): Component =
+        (messages.prefix + text).formatColor(*placeholders)
 }
