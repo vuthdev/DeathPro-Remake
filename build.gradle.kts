@@ -28,6 +28,11 @@ dependencies {
     implementation("org.xerial:sqlite-jdbc:3.53.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
+    implementation("org.spongepowered:configurate-yaml:4.2.0")
+    implementation("org.spongepowered:configurate-extra-kotlin:4.2.0") {
+        exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-core-jvm")
+    }
+
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     implementation("com.mojang:brigadier:1.0.500")
     implementation(kotlin("reflect"))
@@ -56,6 +61,8 @@ tasks {
         )
 
         relocate("org.jetbrains.exposed.v1","org.firestorm.deathproRemake.libs.exposed")
+        relocate("org.spongepowered.configurate", "org.firestorm.deathproRemake.libs.configurate")
+        relocate("io.leangen.geantyref", "org.firestorm.deathproRemake.libs.geantyref")
         mergeServiceFiles()
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
