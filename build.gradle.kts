@@ -62,6 +62,7 @@ tasks {
 
     processResources {
         val props = mapOf("version" to version)
+        inputs.property("version", version)
         filesMatching("plugin.yml") {
             expand(props)
         }
@@ -77,12 +78,5 @@ tasks {
         // Your plugin's jar (or shadowJar if present) will be used automatically.
         minecraftVersion("1.21.1")
         jvmArgs("-Xms2G", "-Xmx2G")
-    }
-
-    processResources {
-        val props = mapOf("version" to version)
-        filesMatching("plugin.yml") {
-            expand(props)
-        }
     }
 }

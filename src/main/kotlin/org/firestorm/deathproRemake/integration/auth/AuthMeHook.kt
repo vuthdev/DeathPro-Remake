@@ -12,5 +12,5 @@ class AuthMeHook(private val plugin: JavaPlugin) : AuthHook {
         Bukkit.getPluginManager().getPlugin(pluginName)?.isEnabled == true
 
     override fun isAuthenticated(player: Player): Boolean =
-        AuthMeApi.getInstance()?.isAuthenticated(player) ?: false
+        runCatching { AuthMeApi.getInstance()?.isAuthenticated(player) ?: false }.getOrDefault(false)
 }

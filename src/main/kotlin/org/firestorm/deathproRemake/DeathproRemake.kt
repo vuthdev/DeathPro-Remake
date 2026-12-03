@@ -106,7 +106,7 @@ class DeathproRemake : JavaPlugin() {
     override fun onDisable() {
         clogger.info("&cplugin stopped".color())
 
-        authGate.clearAll()
+        if (::authGate.isInitialized) authGate.clearAll()
 
         // clear corpse task
         CorpseTaskManager.cancelAll()

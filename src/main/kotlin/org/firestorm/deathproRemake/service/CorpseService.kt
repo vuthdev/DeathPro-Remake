@@ -74,7 +74,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
 
         DbExecutor.submit { CorpseRepository.insert(corpse) }
 
-        val task = startDestroyEntity(player, corpse)
+        val task = startDestroyEntity(corpse)
         CorpseTaskManager.add(corpse.corpseId, taskId = task.taskId)
 
         val equipmentList = equipment.fromPlayerEquipment()
@@ -84,41 +84,43 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
     }
 
     fun restoreCorpse(player: Player) {
-        val state = CorpseRepository.loadActive()
+        DbExecutor.submit {
+            val state = CorpseRepository.loadActive()
 
-        state.forEach { corpse ->
-            when {
-                corpse.isExpired -> {
-                    CorpseTaskManager.cancel(corpse.corpseId)
-                    DbExecutor.submit { CorpseRepository.delete(corpse.corpseId) }
-                }
-                else -> {
-                    val userProfile = UserProfile(
-                        UUID.randomUUID(),
-                        corpse.playerName,
-                        listOf(
-                            TextureProperty("textures", corpse.skin.skinTexture, corpse.skin.skinSignature)
-                        )
-                    )
+            scheduler.runTask(plugin, Runnable {
+                if (!player.isOnline) return@Runnable
 
-                    for (onlinePlayer in Bukkit.getOnlinePlayers()) {
-                        sendPacketEntity(
-                            onlinePlayer,
-                            corpse.equipment.fromPlayerEquipment(),
-                            userProfile,
-                            corpse.corpseId,
-                            corpse.location
-                        )
+                state.forEach { corpse ->
+                    when {
+                        corpse.isExpired -> {
+                            CorpseTaskManager.cancel(corpse.corpseId)
+                            DbExecutor.submit { CorpseRepository.delete(corpse.corpseId) }
+                        }
+                        else -> {
+                            val userProfile = UserProfile(
+                                UUID.randomUUID(),
+                                corpse.playerName,
+                                listOf(
+                                    TextureProperty("textures", corpse.skin.skinTexture, corpse.skin.skinSignature)
+                                )
+                            )
+
+                            sendPacketEntity(
+                                player,
+                                corpse.equipment.fromPlayerEquipment(),
+                                userProfile,
+                                corpse.corpseId,
+                                corpse.location
+                            )
+
+                            if (!CorpseTaskManager.isActive(corpse.corpseId)) {
+                                val task = startDestroyEntity(corpse)
+                                CorpseTaskManager.add(corpse.corpseId, taskId = task.taskId)
+                            }
+                        }
                     }
-
-                    val task = startDestroyEntity(player, corpse)
-                    if (CorpseTaskManager.isActive(corpse.corpseId)) {
-                        CorpseTaskManager.update(corpse.corpseId, taskId = task.taskId)
-                    } else {
-                        CorpseTaskManager.add(corpse.corpseId, taskId = task.taskId)
-                    }
                 }
-            }
+            })
         }
     }
 
@@ -162,7 +164,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
         }, 10L)
     }
 
-    private fun startDestroyEntity(player: Player, state: CorpseState): BukkitTask {
+    private fun startDestroyEntity(state: CorpseState): BukkitTask {
         val corpseId = state.corpseId
         val ownerUuid = state.playerUuid
         var remaining = state.remainingSeconds

@@ -15,7 +15,10 @@ class AuthGate(private val plugin: DeathproRemake) {
         plugin.deathProConfig.authConfig.enabled && hooks.any { it.isPresent() }
 
     fun shouldDefer(player: Player): Boolean =
-        isEnabled() && hooks.none { it.isPresent() && it.isAuthenticated(player) }
+        isEnabled() && hooks.none { it.isPresent() && isAuthenticated(it, player) }
+
+    private fun isAuthenticated(hook: AuthHook, player: Player): Boolean =
+        runCatching { hook.isAuthenticated(player) }.getOrDefault(false)
 
     fun markPending(uuid: UUID) {
         pending.add(uuid)
