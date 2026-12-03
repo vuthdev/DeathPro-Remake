@@ -67,7 +67,6 @@ class DeathproRemake : JavaPlugin() {
 
     override fun onEnable() {
         instance = this
-        saveDefaultConfig()
 
         PacketEvents.getAPI().init();
         packetApi = PacketEvents.getAPI()
@@ -84,7 +83,7 @@ class DeathproRemake : JavaPlugin() {
 
         CommandRegistry.scan(this, DeathProCommand(this, corpseService))
 
-        if (deathProConfig.updateCheckerConfig.enabled) {
+        if (deathProConfig.updateChecker.enabled) {
             checkUpdate()
         }
 
@@ -123,7 +122,6 @@ class DeathproRemake : JavaPlugin() {
     }
 
     fun loadConfig() {
-        saveDefaultConfig()
         deathProConfig = DeathProConfig(this)
         messageConfig = MessageConfig(this)
     }

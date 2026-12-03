@@ -14,7 +14,7 @@ class OnJoinListener(private val p: DeathproRemake): BaseListener(p) {
     fun onJoin(e: PlayerJoinEvent) {
         val player = e.player
 
-        if (config.updateCheckerConfig.notifyOps && config.updateCheckerConfig.enabled) {
+        if (config.updateChecker.notifyOps && config.updateChecker.enabled) {
             p.updateChecker.notifyPlayer(player)
         }
 

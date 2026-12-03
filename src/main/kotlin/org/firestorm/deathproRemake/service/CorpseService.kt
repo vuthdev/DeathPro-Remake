@@ -25,6 +25,7 @@ import org.firestorm.deathproRemake.model.NpcSkinData
 import org.firestorm.deathproRemake.model.PlayerEquipment
 import org.firestorm.deathproRemake.packets.CorpsePacketManager
 import org.firestorm.deathproRemake.repository.CorpseRepository
+import org.firestorm.deathproRemake.storage.config.CorpsePose
 import org.firestorm.deathproRemake.storage.database.DbExecutor
 import java.time.Duration
 import java.util.UUID
@@ -125,7 +126,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
     }
 
     fun sendPacketEntity(viewerPlayer: Player, equipment: List<Equipment>, userProfile: UserProfile, entityId: Int, location: Location) {
-        val pose = if (config.corpse.pose == "SWIMMING") EntityPose.SWIMMING else EntityPose.SLEEPING
+        val pose = if (config.corpse.pose == CorpsePose.SWIMMING) EntityPose.SWIMMING else EntityPose.SLEEPING
         val createEntityMetadata = CorpsePacketManager.createEntityData(entityId, pose)
         val createPlayerInfo = CorpsePacketManager.createPlayerInfo(userProfile)
 
