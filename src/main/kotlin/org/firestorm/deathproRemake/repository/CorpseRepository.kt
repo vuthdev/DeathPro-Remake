@@ -1,12 +1,11 @@
 package org.firestorm.deathproRemake.repository
 
-import io.papermc.paper.command.brigadier.argument.ArgumentTypes.player
 import org.bukkit.Bukkit
 import org.bukkit.Location
-import org.bukkit.entity.Player
 import org.firestorm.deathproRemake.common.utils.EquipmentSerializer
 import org.firestorm.deathproRemake.model.CorpseState
 import org.firestorm.deathproRemake.model.NpcSkinData
+import org.firestorm.deathproRemake.storage.database.Db
 import org.firestorm.deathproRemake.storage.database.table.CorpseTable
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
@@ -22,53 +21,63 @@ import java.util.UUID
 
 object CorpseRepository {
 
-    fun insert(state: CorpseState) = transaction {
-        CorpseTable.upsert {
-            it[corpseId] = state.corpseId
-            it[playerUuid] = state.playerUuid
-            it[playerName] = state.playerName
-            it[world] = state.location.world?.name ?: "world"
-            it[x] = state.location.x
-            it[y] = state.location.y
-            it[z] = state.location.z
-            it[skinTexture] = state.skin.skinTexture
-            it[skinSignature] = state.skin.skinSignature
-            it[remainingSeconds] = state.remainingSeconds
-            it[spawnedAt] = state.spawnedAt
-            it[expiresAt] = state.expiresAt
+    fun insert(state: CorpseState) = Db.async {
+        transaction {
+            CorpseTable.upsert {
+                it[corpseId] = state.corpseId
+                it[playerUuid] = state.playerUuid
+                it[playerName] = state.playerName
+                it[world] = state.location.world?.name ?: "world"
+                it[x] = state.location.x
+                it[y] = state.location.y
+                it[z] = state.location.z
+                it[skinTexture] = state.skin.skinTexture
+                it[skinSignature] = state.skin.skinSignature
+                it[remainingSeconds] = state.remainingSeconds
+                it[spawnedAt] = state.spawnedAt
+                it[expiresAt] = state.expiresAt
 
-            // convert to json
-            it[equipmentJson] = EquipmentSerializer.toJson(state.equipment)
+                // convert to json
+                it[equipmentJson] = EquipmentSerializer.toJson(state.equipment)
+            }
         }
     }
 
-    fun updateRemainingSeconds(corpseId: Int, playerUuid: UUID, seconds: Long) = transaction {
-        CorpseTable.update( { (CorpseTable.corpseId eq corpseId) and (CorpseTable.playerUuid eq playerUuid) } ) {
-            it[remainingSeconds] = seconds
-        }
-    }
-
-    fun updateRemainingSecondsBatch(rows: List<Triple<Int, UUID, Long>>) = transaction {
-        rows.forEach { (corpseId, playerUuid, seconds) ->
-            CorpseTable.update({ (CorpseTable.corpseId eq corpseId) and (CorpseTable.playerUuid eq playerUuid) }) {
+    fun updateRemainingSeconds(corpseId: Int, playerUuid: UUID, seconds: Long) = Db.async {
+        transaction {
+            CorpseTable.update( { (CorpseTable.corpseId eq corpseId) and (CorpseTable.playerUuid eq playerUuid) } ) {
                 it[remainingSeconds] = seconds
             }
         }
     }
 
-    fun delete(corpseId: Int) = transaction {
-        CorpseTable.deleteWhere {
-            CorpseTable.corpseId eq corpseId
+    fun updateRemainingSecondsBatch(rows: List<Triple<Int, UUID, Long>>) = Db.async {
+        transaction {
+            rows.forEach { (corpseId, playerUuid, seconds) ->
+                CorpseTable.update({ (CorpseTable.corpseId eq corpseId) and (CorpseTable.playerUuid eq playerUuid) }) {
+                    it[remainingSeconds] = seconds
+                }
+            }
         }
     }
 
-    fun deleteExpired() = transaction {
-        CorpseTable.deleteWhere {
-            remainingSeconds lessEq 0
+    fun delete(corpseId: Int) = Db.async {
+        transaction {
+            CorpseTable.deleteWhere {
+                CorpseTable.corpseId eq corpseId
+            }
         }
     }
 
-    fun loadActive(): List<CorpseState> = transaction {
+    fun deleteExpired() = Db.async {
+        transaction {
+            CorpseTable.deleteWhere {
+                remainingSeconds lessEq 0
+            }
+        }
+    }
+
+    fun loadActive(): List<CorpseState> = Db.query {
         CorpseTable.selectAll()
             .where { CorpseTable.remainingSeconds greater 0 }
             .mapNotNull { runCatching { it.toCorpseState() }.getOrNull() }

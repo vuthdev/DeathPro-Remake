@@ -12,7 +12,6 @@ import org.firestorm.deathproRemake.manager.CountdownStore
 import org.firestorm.deathproRemake.manager.GhostTaskManager
 import org.firestorm.deathproRemake.repository.CorpseRepository
 import org.firestorm.deathproRemake.repository.GhostRepository
-import org.firestorm.deathproRemake.storage.database.DbExecutor
 
 class OnQuitListener(
     private val p: DeathproRemake,
@@ -29,7 +28,7 @@ class OnQuitListener(
 
         GhostTaskManager.cancel(player.uniqueId)
         live?.let { seconds ->
-            DbExecutor.submit { GhostRepository.updateRemainingSeconds(uuid, seconds) }
+            GhostRepository.updateRemaining(uuid, seconds)
         }
 
         if (!plugin.isEnabled) {
@@ -48,10 +47,8 @@ class OnQuitListener(
 
         corpses.forEach { CorpseTaskManager.cancel(it.corpseId) }
 
-        DbExecutor.submit {
-            CorpseRepository.updateRemainingSecondsBatch(
-                corpses.map { Triple(it.corpseId, it.playerUuid, it.remainingSeconds) }
-            )
-        }
+        CorpseRepository.updateRemainingSecondsBatch(
+            corpses.map { Triple(it.corpseId, it.playerUuid, it.remainingSeconds) }
+        )
     }
 }
