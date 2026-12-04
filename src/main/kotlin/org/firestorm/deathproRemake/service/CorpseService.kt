@@ -26,7 +26,7 @@ import org.firestorm.deathproRemake.model.PlayerEquipment
 import org.firestorm.deathproRemake.packets.CorpsePacketManager
 import org.firestorm.deathproRemake.repository.CorpseRepository
 import org.firestorm.deathproRemake.storage.config.CorpsePose
-import org.firestorm.deathproRemake.storage.database.DbExecutor
+import org.firestorm.deathproRemake.storage.database.Db
 import java.time.Duration
 import java.util.UUID
 
@@ -73,7 +73,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
             expiresAt = null
         )
 
-        DbExecutor.submit { CorpseRepository.insert(corpse) }
+        CorpseRepository.insert(corpse)
 
         val task = startDestroyEntity(corpse)
         CorpseTaskManager.add(corpse.corpseId, taskId = task.taskId)
@@ -85,7 +85,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
     }
 
     fun restoreCorpse(player: Player) {
-        DbExecutor.submit {
+        Db.async {
             val state = CorpseRepository.loadActive()
 
             scheduler.runTask(plugin, Runnable {
@@ -95,7 +95,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
                     when {
                         corpse.isExpired -> {
                             CorpseTaskManager.cancel(corpse.corpseId)
-                            DbExecutor.submit { CorpseRepository.delete(corpse.corpseId) }
+                            CorpseRepository.delete(corpse.corpseId)
                         }
                         else -> {
                             val userProfile = UserProfile(
@@ -196,9 +196,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
             //PdcCorpseRepository.save(player, remaining)
             if (remaining % BaseConstants.SAVE_INTERVAL_SECONDS == 0L) {
                 val snapshot = remaining
-                DbExecutor.submit {
-                    CorpseRepository.updateRemainingSeconds(corpseId, ownerUuid, snapshot)
-                }
+                CorpseRepository.updateRemainingSeconds(corpseId, ownerUuid, snapshot)
             }
 
             --remaining

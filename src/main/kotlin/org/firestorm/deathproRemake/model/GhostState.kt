@@ -5,7 +5,6 @@ import java.util.UUID
 
 data class GhostState(
     var playerUuid: UUID,
-    var playerName: String,
     var deathLocation: Location,
     var respawnLocation: Location,
     var remainingSeconds: Long,

@@ -6,7 +6,6 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.firestorm.deathproRemake.DeathproRemake
 import org.firestorm.deathproRemake.base.BaseListener
 import org.firestorm.deathproRemake.common.extension.isGhost
-import org.firestorm.deathproRemake.repository.GhostRepository
 
 class OnJoinListener(private val p: DeathproRemake): BaseListener(p) {
 

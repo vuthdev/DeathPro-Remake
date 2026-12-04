@@ -17,9 +17,10 @@ import org.firestorm.deathproRemake.common.extension.color
 import org.firestorm.deathproRemake.manager.CountdownStore
 import org.firestorm.deathproRemake.manager.GhostTaskManager
 import org.firestorm.deathproRemake.model.GhostState
+import org.firestorm.deathproRemake.repository.GhostCache
 import org.firestorm.deathproRemake.repository.GhostRepository
 import org.firestorm.deathproRemake.repository.PendingDeathInvRepository
-import org.firestorm.deathproRemake.storage.database.DbExecutor
+import org.firestorm.deathproRemake.storage.database.Db
 import java.time.Duration
 import java.util.UUID
 
@@ -30,7 +31,6 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
 
         val ghostState = GhostState(
             playerUuid = player.uniqueId,
-            playerName = player.name,
             deathLocation = deathLocation,
             respawnLocation = respawnLocation,
             remainingSeconds = countdownSeconds,
@@ -42,6 +42,7 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
         val task = startCountdown(player, ghostState)
         GhostTaskManager.add(player.uniqueId, task.taskId)
         GhostRepository.insert(ghostState)
+        GhostCache.add(player.uniqueId)
     }
 
 //    fun pauseGhostMode(player: Player, currentRemaining: Long) {
@@ -54,8 +55,8 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
     fun restoreGhostMode(player: Player) {
         val playerUuid = player.uniqueId
 
-        DbExecutor.submit {
-            val state = GhostRepository.get(player) ?: return@submit
+        Db.async {
+            val state = GhostRepository.get(playerUuid) ?: return@async
 
             scheduler.runTask(plugin, Runnable {
                 if (!player.isOnline) return@Runnable
@@ -96,8 +97,8 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
     fun exitGhostMode(uuid: UUID) {
         val player = Bukkit.getPlayer(uuid) ?: return
 
-        DbExecutor.submit {
-            val ghost = GhostRepository.get(player) ?: return@submit
+        Db.async {
+            val ghost = GhostRepository.get(uuid) ?: return@async
 
             scheduler.runTask(plugin, Runnable {
                 if (!player.isOnline) return@Runnable
@@ -117,13 +118,14 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
 
         GhostTaskManager.cancel(playerUuid)
         GhostRepository.delete(playerUuid)
+        GhostCache.remove(playerUuid)
 
         val keepInventory = player.world.getGameRuleValue(GameRule.KEEP_INVENTORY)
 
         if (keepInventory == true) {
-            DbExecutor.submit {
-                val invBytes = PendingDeathInvRepository.loadPlayerInvAsByteArray(playerUuid)
-                PendingDeathInvRepository.removePlayerInv(playerUuid)
+            Db.async {
+                val invBytes = PendingDeathInvRepository.load(playerUuid)
+                PendingDeathInvRepository.remove(playerUuid)
                 scheduler.runTask(plugin, Runnable {
                     if (!player.isOnline) return@Runnable
                     invBytes?.let { player.inventory.contents = ItemStack.deserializeItemsFromBytes(it) }
@@ -156,7 +158,7 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
         task = scheduler.runTaskTimer(plugin, Runnable {
             if (!player.isOnline) {
                 val live = CountdownStore.remove(uuid) ?: remaining
-                DbExecutor.submit { GhostRepository.updateRemainingSeconds(uuid, live) }
+                GhostRepository.updateRemaining(uuid, live)
                 task.cancel()
                 return@Runnable
             }
@@ -186,7 +188,7 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
             // save current record
             if (remaining % BaseConstants.SAVE_INTERVAL_SECONDS == 0L) {
                 val snapshot = remaining
-                DbExecutor.submit { GhostRepository.updateRemainingSeconds(uuid, snapshot) }
+                GhostRepository.updateRemaining(uuid, snapshot)
             }
         }, 0L, 20L)
 

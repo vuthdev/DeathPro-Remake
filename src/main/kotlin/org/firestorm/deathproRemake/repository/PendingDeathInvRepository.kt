@@ -1,7 +1,6 @@
 package org.firestorm.deathproRemake.repository
 
-import org.bukkit.entity.Player
-import org.bukkit.inventory.ItemStack
+import org.firestorm.deathproRemake.storage.database.Db
 import org.firestorm.deathproRemake.storage.database.table.PendingDeathTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -12,28 +11,25 @@ import java.util.UUID
 
 object PendingDeathInvRepository {
 
-    fun insert(playerUUID: UUID, contents: Array<ItemStack?>) {
-        val bytes = ItemStack.serializeItemsAsBytes(contents)
+    fun store(playerUuid: UUID, bytes: ByteArray) = Db.async {
         transaction {
             PendingDeathTable.upsert {
-                it[PendingDeathTable.playerUuid] = playerUUID
-                it[PendingDeathTable.inventories] = bytes
+                it[PendingDeathTable.playerUuid] = playerUuid
+                it[inventories] = bytes
                 it[createdAt] = System.currentTimeMillis()
             }
         }
     }
 
-    fun loadPlayerInvAsByteArray(playerUUID: UUID): ByteArray? {
-        return transaction {
-            PendingDeathTable
-                .selectAll()
-                .where { PendingDeathTable.playerUuid eq playerUUID }
-                .firstOrNull()
-                ?.get(PendingDeathTable.inventories)
-        }
+    fun load(playerUuid: UUID): ByteArray? = Db.query {
+        PendingDeathTable
+            .selectAll()
+            .where { PendingDeathTable.playerUuid eq playerUuid }
+            .firstOrNull()
+            ?.get(PendingDeathTable.inventories)
     }
 
-    fun removePlayerInv(playerUUID: UUID) = transaction {
-        PendingDeathTable.deleteWhere { PendingDeathTable.playerUuid eq playerUUID }
+    fun remove(playerUuid: UUID) = Db.query {
+        PendingDeathTable.deleteWhere { PendingDeathTable.playerUuid eq playerUuid }
     }
 }

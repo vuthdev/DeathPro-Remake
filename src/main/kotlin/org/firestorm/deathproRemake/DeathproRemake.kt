@@ -31,7 +31,6 @@ import org.firestorm.deathproRemake.service.GhostService
 import org.firestorm.deathproRemake.storage.config.DeathProConfig
 import org.firestorm.deathproRemake.storage.config.MessageConfig
 import org.firestorm.deathproRemake.storage.database.Db
-import org.firestorm.deathproRemake.storage.database.DbExecutor
 import org.firestorm.deathproRemake.storage.database.table.GhostTable
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -95,7 +94,7 @@ class DeathproRemake : JavaPlugin() {
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, Runnable {
             val snapshot = CountdownStore.snapshot()
             if (snapshot.isNotEmpty()) {
-                DbExecutor.submit { GhostRepository.flushRemaining(snapshot) }
+                GhostRepository.flush(snapshot)
             }
         }, 600L, 600L)
 
@@ -112,7 +111,7 @@ class DeathproRemake : JavaPlugin() {
         GhostTaskManager.cancelAll()
 
         CountdownStore.snapshot().takeIf { it.isNotEmpty() }?.let {
-            GhostRepository.flushRemaining(it)
+            GhostRepository.flushNow(it)
         }
 
         PacketEvents.getAPI().terminate()

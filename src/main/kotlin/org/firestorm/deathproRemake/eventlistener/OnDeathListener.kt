@@ -43,8 +43,8 @@ class OnDeathListener(
         if (keepInventory == true) {
             val playerInv = player.inventory.contents.map { it?.clone() }.toTypedArray()
 
-            // save player's inventory
-            PendingDeathInvRepository.insert(player.uniqueId, playerInv)
+            // save player's inventory (serialized here on main, written on the DB thread)
+            PendingDeathInvRepository.store(player.uniqueId, ItemStack.serializeItemsAsBytes(playerInv))
 
             // prevent player's drop
             e.drops.clear()
