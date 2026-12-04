@@ -3,21 +3,13 @@ package org.firestorm.deathproRemake.storage.config
 import org.firestorm.deathproRemake.DeathproRemake
 import org.spongepowered.configurate.CommentedConfigurationNode
 import org.spongepowered.configurate.ConfigurationNode
-import org.spongepowered.configurate.kotlin.objectMapperFactory
-import org.spongepowered.configurate.yaml.NodeStyle
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader
 import java.io.File
 
 class DeathProConfig(private val plugin: DeathproRemake) {
 
-    private val settingsLoader = loader(
-        "config.yml",
-        "DeathPro Remake settings. Missing keys are added automatically.",
-    )
-    private val messagesLoader = loader(
-        "messages.yml",
-        "DeathPro Remake messages. Missing keys are added automatically.",
-    )
+    private val settingsLoader = ConfigFiles.settingsLoader(plugin.dataFolder.toPath())
+    private val messagesLoader = ConfigFiles.messagesLoader(plugin.dataFolder.toPath())
 
     @Volatile var auth: Auth = Auth()
         private set
@@ -82,17 +74,6 @@ class DeathProConfig(private val plugin: DeathproRemake) {
             save(messagesLoader, "messages.yml", root)
         }
     }
-
-    private fun loader(fileName: String, header: String): YamlConfigurationLoader =
-        YamlConfigurationLoader.builder()
-            .path(File(plugin.dataFolder, fileName).toPath())
-            .nodeStyle(NodeStyle.BLOCK)
-            .defaultOptions { options ->
-                options.header(header).serializers { builder ->
-                    builder.registerAnnotatedObjects(objectMapperFactory())
-                }
-            }
-            .build()
 
     private fun root(loader: YamlConfigurationLoader, fileName: String): CommentedConfigurationNode? =
         try {
