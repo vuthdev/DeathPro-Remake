@@ -37,6 +37,7 @@ dependencies {
 
     compileOnly("fr.xephi:authme:5.7.0")
     compileOnly("com.nickuc.login:api:10.4")
+    compileOnly("net.skinsrestorer:skinsrestorer-api:15.0.10")
 }
 
 version = project.property("version") as String
