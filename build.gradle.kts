@@ -28,6 +28,9 @@ dependencies {
     implementation("org.xerial:sqlite-jdbc:3.53.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
+    implementation("org.spongepowered:configurate-yaml:4.2.0")
+    implementation("org.spongepowered:configurate-extra-kotlin:4.2.0")
+
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     implementation("com.mojang:brigadier:1.0.500")
     implementation(kotlin("reflect"))
@@ -56,12 +59,15 @@ tasks {
         )
 
         relocate("org.jetbrains.exposed.v1","org.firestorm.deathproRemake.libs.exposed")
+        relocate("org.spongepowered.configurate", "org.firestorm.deathproRemake.libs.configurate")
+        relocate("io.leangen.geantyref", "org.firestorm.deathproRemake.libs.geantyref")
         mergeServiceFiles()
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 
     processResources {
         val props = mapOf("version" to version)
+        inputs.property("version", version)
         filesMatching("plugin.yml") {
             expand(props)
         }
@@ -77,12 +83,5 @@ tasks {
         // Your plugin's jar (or shadowJar if present) will be used automatically.
         minecraftVersion("1.21.1")
         jvmArgs("-Xms2G", "-Xmx2G")
-    }
-
-    processResources {
-        val props = mapOf("version" to version)
-        filesMatching("plugin.yml") {
-            expand(props)
-        }
     }
 }

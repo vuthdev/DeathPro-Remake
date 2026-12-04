@@ -10,6 +10,8 @@ class NLoginHook : AuthHook {
     override fun isPresent(): Boolean =
         Bukkit.getPluginManager().getPlugin(pluginName)?.isEnabled == true
 
-    override fun isAuthenticated(player: Player): Boolean =
-        nLoginAPI.getApi().isAuthenticated(player.name)
+    override fun isAuthenticated(player: Player): Boolean {
+        val api = nLoginAPI.getApi()
+        return api.isAvailable && api.isAuthenticated(player.name)
+    }
 }

@@ -23,19 +23,21 @@ class OnQuitListener(
         val player = e.player
         val uuid = player.uniqueId
         p.authGate.clear(uuid)
-        val live = CountdownStore.remove(uuid) ?: return
+        val live = CountdownStore.remove(uuid)
 
-        if (player.isGhost()) {
-            GhostTaskManager.cancel(player.uniqueId)
-            DbExecutor.submit { GhostRepository.updateRemainingSeconds(uuid, live) }
+        if (!player.isGhost()) return
 
-            if (!plugin.isEnabled) {
+        GhostTaskManager.cancel(player.uniqueId)
+        live?.let { seconds ->
+            DbExecutor.submit { GhostRepository.updateRemainingSeconds(uuid, seconds) }
+        }
+
+        if (!plugin.isEnabled) {
+            saveCorpseData(player)
+        } else {
+            scheduler.runTaskAsynchronously(plugin, Runnable {
                 saveCorpseData(player)
-            } else {
-                scheduler.runTaskAsynchronously(plugin, Runnable {
-                    saveCorpseData(player)
-                })
-            }
+            })
         }
     }
 

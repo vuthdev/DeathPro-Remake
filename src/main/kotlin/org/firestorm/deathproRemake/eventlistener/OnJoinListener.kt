@@ -14,23 +14,23 @@ class OnJoinListener(private val p: DeathproRemake): BaseListener(p) {
     fun onJoin(e: PlayerJoinEvent) {
         val player = e.player
 
-        if (config.updateCheckerConfig.notifyOps && config.updateCheckerConfig.enabled) {
+        if (config.updateChecker.notifyOps && config.updateChecker.enabled) {
             p.updateChecker.notifyPlayer(player)
         }
 
-        if (player.isGhost()) {
-            scheduler.runTaskLater(plugin, Runnable {
-                if (!player.isOnline) return@Runnable
+        scheduler.runTaskLater(plugin, Runnable {
+            if (!player.isOnline) return@Runnable
 
-                p.corpseService.restoreCorpse(player)
+            p.corpseService.restoreCorpse(player)
 
-                if (p.authGate.shouldDefer(player)) {
-                    p.authGate.markPending(player.uniqueId)
-                    return@Runnable
-                }
+            if (!player.isGhost()) return@Runnable
 
-                p.ghostService.restoreGhostMode(player)
-            }, 10L)
-        }
+            if (p.authGate.shouldDefer(player)) {
+                p.authGate.markPending(player.uniqueId)
+                return@Runnable
+            }
+
+            p.ghostService.restoreGhostMode(player)
+        }, 10L)
     }
 }

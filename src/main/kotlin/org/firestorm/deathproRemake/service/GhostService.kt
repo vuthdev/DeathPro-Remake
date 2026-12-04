@@ -13,7 +13,6 @@ import org.bukkit.scheduler.BukkitTask
 import org.firestorm.deathproRemake.DeathproRemake
 import org.firestorm.deathproRemake.base.BaseService
 import org.firestorm.deathproRemake.common.constants.BaseConstants
-import org.firestorm.deathproRemake.common.extension.clogger
 import org.firestorm.deathproRemake.common.extension.color
 import org.firestorm.deathproRemake.manager.CountdownStore
 import org.firestorm.deathproRemake.manager.GhostTaskManager
@@ -59,53 +58,64 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
             val state = GhostRepository.get(player) ?: return@submit
 
             scheduler.runTask(plugin, Runnable {
-                clogger.info("$state")
-
                 if (!player.isOnline) return@Runnable
 
-                if(state.isExpired) {
-                    GhostRepository.delete(playerUuid)
-                    applyGhostEffect(player, isApply = false)
-                    player.teleportAsync(state.respawnLocation)
-                } else {
-                    applyGhostEffect(player, isApply = true)
+                if (state.isExpired) {
+                    finishGhostMode(player, state)
+                    return@Runnable
+                }
 
-                    player.teleportAsync(state.deathLocation)
+                applyGhostEffect(player, isApply = true)
 
+                player.teleportAsync(state.deathLocation)
+
+                if (!GhostTaskManager.isActive(playerUuid)) {
                     val task = startCountdown(player, state)
-                    if (GhostTaskManager.isActive(playerUuid)) {
-                        GhostTaskManager.update(playerUuid, task.taskId)
-                    } else {
-                        GhostTaskManager.add(playerUuid, task.taskId)
-                    }
+                    GhostTaskManager.add(playerUuid, task.taskId)
+                }
 
-                    val remaining = state.remainingSeconds.toInt()
-                    val title = messageConfig.ghostTitle
-                    val subTitle = messageConfig.ghostSubtitle(remaining)
+                val remaining = state.remainingSeconds.toInt()
+                val title = messageConfig.ghostTitle
+                val subTitle = messageConfig.ghostSubtitle(remaining)
 
-                    player.showTitle(
-                        Title.title(
-                            title,
-                            subTitle,
-                            Title.Times.times(
-                                Duration.ofSeconds(2),
-                                Duration.ofSeconds(5),
-                                Duration.ofSeconds(2)
-                            )
+                player.showTitle(
+                    Title.title(
+                        title,
+                        subTitle,
+                        Title.Times.times(
+                            Duration.ofSeconds(2),
+                            Duration.ofSeconds(5),
+                            Duration.ofSeconds(2)
                         )
                     )
-                }
+                )
             })
         }
     }
 
     fun exitGhostMode(uuid: UUID) {
         val player = Bukkit.getPlayer(uuid) ?: return
-        val ghost = GhostRepository.get(player) ?: return
+
+        DbExecutor.submit {
+            val ghost = GhostRepository.get(player) ?: return@submit
+
+            scheduler.runTask(plugin, Runnable {
+                if (!player.isOnline) return@Runnable
+                finishGhostMode(player, ghost)
+            })
+        }
+    }
+
+    /*
+     ==============================
+     ====== PRIVATE FUNCTION ======
+     ==============================
+     */
+
+    private fun finishGhostMode(player: Player, ghost: GhostState) {
         val playerUuid = player.uniqueId
 
-        // Cancel countdown task
-        GhostTaskManager.cancel(uuid)
+        GhostTaskManager.cancel(playerUuid)
         GhostRepository.delete(playerUuid)
 
         val keepInventory = player.world.getGameRuleValue(GameRule.KEEP_INVENTORY)
@@ -113,12 +123,12 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
         if (keepInventory == true) {
             DbExecutor.submit {
                 val invBytes = PendingDeathInvRepository.loadPlayerInvAsByteArray(playerUuid)
+                PendingDeathInvRepository.removePlayerInv(playerUuid)
                 scheduler.runTask(plugin, Runnable {
+                    if (!player.isOnline) return@Runnable
                     invBytes?.let { player.inventory.contents = ItemStack.deserializeItemsFromBytes(it) }
                 })
             }
-
-            PendingDeathInvRepository.removePlayerInv(playerUuid)
         }
 
         applyGhostEffect(player, false)
@@ -136,12 +146,6 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
         player.showTitle(title)
     }
 
-    /*
-     ==============================
-     ====== PRIVATE FUNCTION ======
-     ==============================
-     */
-
     private fun startCountdown(player: Player, state: GhostState): BukkitTask {
         val uuid = player.uniqueId
         var remaining = state.remainingSeconds
@@ -158,6 +162,8 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
             }
 
             if (remaining <= 0) {
+                task.cancel()
+                CountdownStore.remove(uuid)
                 exitGhostMode(uuid)
                 return@Runnable
             }

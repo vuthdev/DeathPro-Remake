@@ -24,7 +24,7 @@ class DatabaseManager(private val plugin: DeathproRemake) {
         }
 
         database = Database.connect(
-            url = "jdbc:sqlite:${dbFile.absolutePath}",
+            url = "jdbc:sqlite:${dbFile.absolutePath}?journal_mode=WAL&busy_timeout=5000",
             driver = "org.sqlite.JDBC",
         )
 

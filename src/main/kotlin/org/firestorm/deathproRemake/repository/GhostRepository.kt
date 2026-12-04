@@ -19,22 +19,26 @@ import java.util.UUID
 
 object GhostRepository {
 
-    fun insert(state: GhostState) = transaction {
-        GhostTable.upsert {
-            it[playerUuid] = state.playerUuid
-            it[deathWorld] = state.deathLocation.world.name
-            it[deathX] = state.deathLocation.x
-            it[deathY] = state.deathLocation.y
-            it[deathZ] = state.deathLocation.z
-            it[respawnWorld] = state.respawnLocation.world.name
-            it[respawnX] = state.respawnLocation.x
-            it[respawnY] = state.respawnLocation.y
-            it[respawnZ] = state.respawnLocation.z
-            it[remainingSeconds] = state.remainingSeconds
-            it[expiresAt] = state.expiresAt
-        }
-
+    fun insert(state: GhostState) {
         GhostCache.add(state.playerUuid)
+
+        DbExecutor.submit {
+            transaction {
+                GhostTable.upsert {
+                    it[playerUuid] = state.playerUuid
+                    it[deathWorld] = state.deathLocation.world.name
+                    it[deathX] = state.deathLocation.x
+                    it[deathY] = state.deathLocation.y
+                    it[deathZ] = state.deathLocation.z
+                    it[respawnWorld] = state.respawnLocation.world.name
+                    it[respawnX] = state.respawnLocation.x
+                    it[respawnY] = state.respawnLocation.y
+                    it[respawnZ] = state.respawnLocation.z
+                    it[remainingSeconds] = state.remainingSeconds
+                    it[expiresAt] = state.expiresAt
+                }
+            }
+        }
     }
 
     fun get(player: Player): GhostState? {
