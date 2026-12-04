@@ -59,7 +59,9 @@ object Db {
             try {
                 block()
             } catch (e: Exception) {
-                clogger.info("failed to execute db task", e)
+                // ERROR because a failed write can mean real data loss (e.g. a
+                // pending-inventory save that never landed before the drops were cleared).
+                clogger.error("db task failed", e)
             }
         }
     }
