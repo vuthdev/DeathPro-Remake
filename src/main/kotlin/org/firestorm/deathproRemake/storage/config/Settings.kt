@@ -17,15 +17,15 @@ data class Settings(
 
 @ConfigSerializable
 data class Auth(
-    @Comment("Defer ghost restore until the player logs in.")
+    @Comment("Wait for players to log in via AuthMe or nLogin before their ghost body and corpse appear.")
     val enabled: Boolean = true,
 )
 
 @ConfigSerializable
 data class Ghost(
-    @Comment("How long the ghost countdown lasts, in seconds.")
+    @Comment("How long a player stays in ghost mode after dying, in seconds. 0 respawns them instantly.")
     val duration: Long = 10,
-    @Comment("Allow dead players to chat.")
+    @Comment("Whether dead players may still use the chat while in ghost mode.")
     val allowChat: Boolean = true,
 ) {
     fun sanitized() = copy(duration = duration.coerceAtLeast(0))
@@ -33,9 +33,9 @@ data class Ghost(
 
 @ConfigSerializable
 data class Corpse(
-    @Comment("How long a corpse stays, in seconds.")
+    @Comment("How long a player's corpse stays at their death spot, in seconds.")
     val duration: Long = 10,
-    @Comment("Allowed values: SLEEPING, SWIMMING")
+    @Comment("Pose of the corpse model. Allowed values: SLEEPING or SWIMMING.")
     val pose: CorpsePose = CorpsePose.SLEEPING,
 ) {
     fun sanitized() = copy(duration = duration.coerceAtLeast(0))
@@ -45,8 +45,8 @@ enum class CorpsePose { SLEEPING, SWIMMING }
 
 @ConfigSerializable
 data class UpdateChecker(
-    @Comment("Check GitHub for a newer release on startup.")
+    @Comment("Check this plugin's GitHub releases for a newer version on startup.")
     val enabled: Boolean = true,
-    @Comment("Notify operators in game when an update is available.")
+    @Comment("Show update notifications in game to online operators.")
     val notifyOps: Boolean = true,
 )

@@ -1,14 +1,14 @@
 # DeathPro Remake messages. Missing keys are added automatically.
 
 ghost:
-    # Big title shown on death.
+    # Large title shown to a player the moment they die.
     title: '&cYou died!'
-    # Subtitle shown on death. {time} is the remaining seconds.
+    # Line under the title, shown every second of the ghost countdown. {time} is replaced with the seconds left.
     subtitle: '&7Respawning in &f{time}s'
-    # Shown when the ghost respawns.
+    # Shown when the player respawns normally after the ghost countdown ends.
     respawned: '&aYou have respawned!'
-    # Shown when a ghost tries to interact.
+    # Sent when a dead player tries to break, place, or interact with something.
     cant-interact: '&cYou can''t do that while dead.'
-    # Shown when a ghost tries to use a blocked command.
+    # Sent when a dead player tries to use a command that is blocked for ghosts.
     cant-command: '&cYou can''t use commands while dead.'
 prefix: '&f[&c&lDEATHPRO&f] '
