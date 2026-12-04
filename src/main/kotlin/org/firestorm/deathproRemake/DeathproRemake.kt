@@ -30,7 +30,7 @@ import org.firestorm.deathproRemake.service.CorpseService
 import org.firestorm.deathproRemake.service.GhostService
 import org.firestorm.deathproRemake.storage.config.DeathProConfig
 import org.firestorm.deathproRemake.storage.config.MessageConfig
-import org.firestorm.deathproRemake.storage.database.DatabaseManager
+import org.firestorm.deathproRemake.storage.database.Db
 import org.firestorm.deathproRemake.storage.database.DbExecutor
 import org.firestorm.deathproRemake.storage.database.table.GhostTable
 import org.jetbrains.exposed.v1.jdbc.select
@@ -72,7 +72,7 @@ class DeathproRemake : JavaPlugin() {
         packetApi = PacketEvents.getAPI()
 
         // connect to DB
-        DatabaseManager(this).connect()
+        Db.connect(this)
 
         loadConfig()
 
@@ -117,8 +117,8 @@ class DeathproRemake : JavaPlugin() {
 
         PacketEvents.getAPI().terminate()
 
-        DbExecutor.shutdown()
-        DbExecutor.awaitTermination(5, TimeUnit.SECONDS)
+        Db.shutdown()
+        Db.awaitTermination(5, TimeUnit.SECONDS)
     }
 
     fun loadConfig() {
@@ -161,7 +161,7 @@ class DeathproRemake : JavaPlugin() {
     }
 
     fun loadAllGhostsIntoCache() {
-        val uuids = transaction {
+        val uuids = Db.queryOnMain {
             GhostTable
                 .select(GhostTable.playerUuid)
                 .map { it[GhostTable.playerUuid] }
