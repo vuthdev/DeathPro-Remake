@@ -5,21 +5,21 @@ import org.spongepowered.configurate.objectmapping.meta.Comment
 
 @ConfigSerializable
 data class Messages(
-    @Comment("Chat prefix, added to prefixed messages.")
+    @Comment("Prefix shown in front of every plugin message. Supports & color codes.")
     val prefix: String = "&f[&c&lDEATHPRO&f] ",
     val ghost: GhostMessages = GhostMessages(),
 )
 
 @ConfigSerializable
 data class GhostMessages(
-    @Comment("Big title shown on death.")
+    @Comment("Large title shown to a player the moment they die.")
     val title: String = "&cYou died!",
-    @Comment("Subtitle shown on death. {time} is the remaining seconds.")
+    @Comment("Line under the title, shown every second of the ghost countdown. {time} is replaced with the seconds left.")
     val subtitle: String = "&7Respawning in &f{time}s",
-    @Comment("Shown when the ghost respawns.")
+    @Comment("Shown when the player respawns normally after the ghost countdown ends.")
     val respawned: String = "&aYou have respawned!",
-    @Comment("Shown when a ghost tries to interact.")
+    @Comment("Sent when a dead player tries to break, place, or interact with something.")
     val cantInteract: String = "&cYou can't do that while dead.",
-    @Comment("Shown when a ghost tries to use a blocked command.")
+    @Comment("Sent when a dead player tries to use a command that is blocked for ghosts.")
     val cantCommand: String = "&cYou can't use commands while dead.",
 )

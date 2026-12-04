@@ -1,0 +1,20 @@
+# DeathPro Remake settings. Missing keys are added automatically.
+
+auth:
+    # Wait for players to log in via AuthMe or nLogin before their ghost body and corpse appear.
+    enabled: true
+ghost:
+    # How long a player stays in ghost mode after dying, in seconds. 0 respawns them instantly.
+    duration: 10
+    # Whether dead players may still use the chat while in ghost mode.
+    allow-chat: true
+corpse:
+    # How long a player's corpse stays at their death spot, in seconds.
+    duration: 10
+    # Pose of the corpse model. Allowed values: SLEEPING or SWIMMING.
+    pose: SLEEPING
+update-checker:
+    # Check this plugin's GitHub releases for a newer version on startup.
+    enabled: true
+    # Show update notifications in game to online operators.
+    notify-ops: true

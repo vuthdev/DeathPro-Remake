@@ -66,7 +66,19 @@ tasks {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 
+    val generateDefaultConfig by registering(JavaExec::class) {
+        group = "build"
+        description = "Writes default config.yml and messages.yml into resources from the data classes."
+        // Narrow classpath: runtimeClasspath would pull :classes -> processResources,
+        // creating a circular dependency with the dependsOn below.
+        dependsOn("compileKotlin")
+        classpath = files(layout.buildDirectory.dir("classes/kotlin/main"), configurations.compileClasspath)
+        mainClass = "org.firestorm.deathproRemake.storage.config.GenerateDefaultConfigKt"
+        args("src/main/resources")
+    }
+
     processResources {
+        dependsOn(generateDefaultConfig)
         val props = mapOf("version" to version)
         inputs.property("version", version)
         filesMatching("plugin.yml") {
