@@ -3,5 +3,3 @@
 build
 run/
 docs/
-src/main/resources/config.yml
-src/main/resources/messages.yml

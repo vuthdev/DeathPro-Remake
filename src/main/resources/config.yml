@@ -1,0 +1,20 @@
+# DeathPro Remake settings. Missing keys are added automatically.
+
+auth:
+    # Defer ghost restore until the player logs in.
+    enabled: true
+ghost:
+    # How long the ghost countdown lasts, in seconds.
+    duration: 10
+    # Allow dead players to chat.
+    allow-chat: true
+corpse:
+    # How long a corpse stays, in seconds.
+    duration: 10
+    # Allowed values: SLEEPING, SWIMMING
+    pose: SLEEPING
+update-checker:
+    # Check GitHub for a newer release on startup.
+    enabled: true
+    # Notify operators in game when an update is available.
+    notify-ops: true
