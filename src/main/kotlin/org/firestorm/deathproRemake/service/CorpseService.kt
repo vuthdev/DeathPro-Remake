@@ -19,6 +19,7 @@ import org.firestorm.deathproRemake.common.extension.fromPlayerEquipment
 import org.firestorm.deathproRemake.common.utils.IDGeneratorUtil
 import org.firestorm.deathproRemake.common.utils.LocationUtil
 import org.firestorm.deathproRemake.common.utils.UserProfileUtil
+import org.firestorm.deathproRemake.integration.skins.SkinsRestorerHook
 import org.firestorm.deathproRemake.manager.CorpseTaskManager
 import org.firestorm.deathproRemake.model.CorpseState
 import org.firestorm.deathproRemake.model.NpcSkinData
@@ -31,6 +32,8 @@ import java.time.Duration
 import java.util.UUID
 
 class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
+
+    private val skinsRestorerHook = SkinsRestorerHook()
 
     fun spawnCorpse(player: Player) {
         val userProfile = UserProfileUtil.createProfile(player)
@@ -48,17 +51,9 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
 
         val texture = userProfile.textureProperties.firstOrNull { it.name == "textures" }
 
-        val skin = if (texture != null) {
-            NpcSkinData(
-                texture.value,
-                texture.signature
-            )
-        } else {
-            NpcSkinData(
-                DefaultSkins.STEVE_VALUE,
-                DefaultSkins.STEVE_SIGNATURE
-            )
-        }
+        val skin = skinsRestorerHook.skinFor(player)
+            ?: texture?.let { NpcSkinData(it.value, it.signature) }
+            ?: NpcSkinData(DefaultSkins.STEVE_VALUE, DefaultSkins.STEVE_SIGNATURE)
 
         val countdownSeconds = config.corpse.duration
 
