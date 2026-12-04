@@ -131,21 +131,23 @@ class DeathProConfig(private val plugin: DeathproRemake) {
 
     private fun save(loader: YamlConfigurationLoader, fileName: String, root: CommentedConfigurationNode) {
         try {
-            loader.save(root)
             // Configurate's YAML dumper drops node comments (dumps raw values only),
-            // so the @Comment documentation is re-inserted at text level. Inserting
-            // '#' lines cannot invalidate the YAML, and a comment already present
-            // directly above a key is left alone (commentIfAbsent semantics).
-            writeComments(fileName, root)
+            // so documentation is re-inserted at text level: plugin @Comment values
+            // from the node tree, and any comments the user had, which win where
+            // both exist (commentIfAbsent semantics). Inserting '#' lines cannot
+            // invalidate the YAML.
+            val userComments = readFileComments(File(plugin.dataFolder, fileName))
+            loader.save(root)
+            writeComments(fileName, root, userComments)
         } catch (e: Exception) {
             plugin.logger.warning("could not save $fileName: ${e.message}")
         }
     }
 
-    private fun writeComments(fileName: String, root: CommentedConfigurationNode) {
-        val comments = LinkedHashMap<List<String>, String>()
-        collectComments(root, emptyList(), comments)
-        if (comments.isEmpty()) return
+    private fun writeComments(fileName: String, root: CommentedConfigurationNode, userComments: Map<List<String>, List<String>>) {
+        val pluginComments = LinkedHashMap<List<String>, String>()
+        collectComments(root, emptyList(), pluginComments)
+        if (pluginComments.isEmpty() && userComments.isEmpty()) return
 
         val file = File(plugin.dataFolder, fileName)
         val out = mutableListOf<String>()
@@ -157,9 +159,15 @@ class DeathProConfig(private val plugin: DeathproRemake) {
                 while (stack.isNotEmpty() && stack.last().first >= indent) stack.removeLast()
                 stack.addLast(indent to match.groupValues[2])
 
-                val comment = comments[stack.map { it.second }]
-                if (comment != null && out.lastOrNull()?.startsWith("${match.groupValues[1]}#") != true) {
-                    out += "${match.groupValues[1]}# $comment"
+                val path = stack.map { it.second }
+                val above = out.lastOrNull()?.startsWith("${match.groupValues[1]}#") == true
+                if (!above) {
+                    val userLines = userComments[path]
+                    if (userLines != null) {
+                        userLines.forEach { out += "${match.groupValues[1]}# $it" }
+                    } else {
+                        pluginComments[path]?.let { out += "${match.groupValues[1]}# $it" }
+                    }
                 }
             }
             out += line
@@ -174,7 +182,35 @@ class DeathProConfig(private val plugin: DeathproRemake) {
         }
     }
 
+    private fun readFileComments(file: File): Map<List<String>, List<String>> {
+        if (!file.exists()) return emptyMap()
+
+        val result = LinkedHashMap<List<String>, List<String>>()
+        val pending = mutableListOf<String>()
+        val stack = ArrayDeque<Pair<Int, String>>()
+        var seenKey = false
+        for (raw in file.readLines()) {
+            val match = KEY_LINE.matchEntire(raw)
+            when {
+                match != null -> {
+                    val indent = match.groupValues[1].length
+                    while (stack.isNotEmpty() && stack.last().first >= indent) stack.removeLast()
+                    stack.addLast(indent to match.groupValues[2])
+                    if (seenKey && pending.isNotEmpty()) {
+                        result[stack.map { it.second }] = pending.map { it.trim().removePrefix("#").trim() }
+                    }
+                    pending.clear()
+                    seenKey = true
+                }
+                raw.trimStart().startsWith("#") -> pending += raw
+                else -> pending.clear() // blank lines and non-key structure lines break contiguity
+            }
+        }
+        return result
+    }
+
     private companion object {
+        // Matches simple block-mapping key lines only (no quoted keys, no list items).
         val KEY_LINE = Regex("(\\s*)([A-Za-z0-9_-]+):.*")
     }
 }
