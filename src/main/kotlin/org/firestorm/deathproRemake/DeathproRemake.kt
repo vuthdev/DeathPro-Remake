@@ -78,6 +78,9 @@ class DeathproRemake : JavaPlugin() {
 
         authGate = AuthGate(this)
 
+        // Warn if auth is enabled but no local auth plugin (e.g., nLogin/AuthMe on proxy)
+        authGate.warnIfAuthOnProxy()
+
         registerListener()
         registerService()
 
