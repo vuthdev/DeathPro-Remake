@@ -1,6 +1,5 @@
 package org.firestorm.deathproRemake.integration.auth
 
-import com.nickuc.login.api.nLoginAPI
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 
@@ -10,8 +9,11 @@ class NLoginHook : AuthHook {
     override fun isPresent(): Boolean =
         Bukkit.getPluginManager().getPlugin(pluginName)?.isEnabled == true
 
-    override fun isAuthenticated(player: Player): Boolean {
-        val api = nLoginAPI.getApi()
-        return api.isAvailable && api.isAuthenticated(player.name)
-    }
+    /**
+     * nLogin uses events (AuthenticateEvent, SessionLoginEvent, PremiumLoginEvent)
+     * to signal authentication completion, not isAuthenticated(). The API call
+     * throws a deserialization error on proxy-backend setups. Return false here
+     * so AuthGate defers until the event fires.
+     */
+    override fun isAuthenticated(player: Player): Boolean = false
 }

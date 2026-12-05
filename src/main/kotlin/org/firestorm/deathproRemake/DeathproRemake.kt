@@ -14,6 +14,7 @@ import org.firestorm.deathproRemake.eventlistener.OnChatListener
 import org.firestorm.deathproRemake.eventlistener.OnDeathListener
 import org.firestorm.deathproRemake.eventlistener.OnGhostStateListener
 import org.firestorm.deathproRemake.eventlistener.OnJoinListener
+import org.firestorm.deathproRemake.eventlistener.OnNLoginAuthenticateListener
 import org.firestorm.deathproRemake.eventlistener.OnPlayerCommandListener
 import org.firestorm.deathproRemake.eventlistener.OnPostRespawnListener
 import org.firestorm.deathproRemake.eventlistener.OnQuitListener
@@ -77,6 +78,9 @@ class DeathproRemake : JavaPlugin() {
 
         authGate = AuthGate(this)
 
+        // Warn if auth is enabled but no local auth plugin (e.g., nLogin/AuthMe on proxy)
+        authGate.warnIfAuthOnProxy()
+
         registerListener()
         registerService()
 
@@ -138,6 +142,11 @@ class DeathproRemake : JavaPlugin() {
         OnGhostStateListener(this).register()
         OnPlayerCommandListener(this).register()
         OnChatListener(this).register()
+
+        // nLogin authentication event listener — only registered when nLogin is present
+        if (Bukkit.getPluginManager().getPlugin("nLogin")?.isEnabled == true) {
+            OnNLoginAuthenticateListener(this).register()
+        }
     }
 
     fun registerPacketListener() {

@@ -94,6 +94,11 @@ class GhostService(override val plugin: DeathproRemake): BaseService(plugin) {
         }
     }
 
+    /** Remove ghost visual/effect flags without deleting the saved ghost state. Used on logout so a ghosted player doesn't stay invisible/flying/invulnerable across re-login. */
+    fun removeGhostEffects(player: Player) {
+        applyGhostEffect(player, isApply = false)
+    }
+
     fun exitGhostMode(uuid: UUID) {
         val player = Bukkit.getPlayer(uuid) ?: return
 
