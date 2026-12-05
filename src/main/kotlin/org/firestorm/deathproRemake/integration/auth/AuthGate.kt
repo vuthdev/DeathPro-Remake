@@ -34,6 +34,18 @@ class AuthGate(private val plugin: DeathproRemake) {
         pending.clear()
     }
 
+    /** Called by the nLogin authentication event listener when a player finishes authenticating. Restores ghost mode and corpse immediately if the player was waiting in the pending queue. */
+    fun onAuthenticated(player: Player) {
+        val uuid = player.uniqueId
+        if (!isPending(uuid)) return
+
+        clear(uuid)
+        if (player.isOnline && player.isGhost()) {
+            plugin.ghostService.restoreGhostMode(player)
+            plugin.corpseService.restoreCorpse(player)
+        }
+    }
+
     fun tick() {
         pending.toList().forEach { uuid ->
             val player = Bukkit.getPlayer(uuid) ?: run {
