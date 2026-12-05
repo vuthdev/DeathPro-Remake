@@ -16,7 +16,7 @@ class AuthGate(private val plugin: DeathproRemake) {
     private val pending = ConcurrentHashMap<UUID, Long>()
 
     // Maximum time to wait for authentication before forcing restore (milliseconds)
-    private val maxDeferMillis = 30_000L
+    private val maxDeferMillis = 5_000L
 
     fun isEnabled(): Boolean =
         plugin.deathProConfig.auth.enabled && hooks.any { it.isPresent() }

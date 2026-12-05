@@ -9,6 +9,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 class NLoginHook : AuthHook {
     override val pluginName = "nLogin"
+    // Track which players we've already logged the nLogin API error for,
+    // to avoid flooding the console on every tick.
+    private val alreadyLogged = ConcurrentHashMap.newKeySet<Player>()
 
     override fun isPresent(): Boolean =
         Bukkit.getPluginManager().getPlugin(pluginName)?.isEnabled == true
@@ -28,8 +31,10 @@ class NLoginHook : AuthHook {
                 .debug("nLogin isAuthenticated(${player.name}) = $result")
             result
         }.getOrElse { ex: Throwable ->
-            org.firestorm.deathproRemake.DeathproRemake.instance.componentLogger
-                .warn("nLogin isAuthenticated(${player.name}) threw: ${ex.message ?: "unknown"}")
+            if (alreadyLogged.add(player)) {
+                org.firestorm.deathproRemake.DeathproRemake.instance.componentLogger
+                    .warn("nLogin isAuthenticated(${player.name}) threw: ${ex.message ?: "unknown"}")
+            }
             false
         }
     }
