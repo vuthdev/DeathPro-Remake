@@ -46,6 +46,7 @@ class AuthGate(private val plugin: DeathproRemake) {
             clear(uuid)
             if (player.isOnline && player.isGhost()) {
                 plugin.ghostService.restoreGhostMode(player)
+                plugin.corpseService.restoreCorpse(player)
             }
         }
     }

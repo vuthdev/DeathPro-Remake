@@ -20,8 +20,6 @@ class OnJoinListener(private val p: DeathproRemake): BaseListener(p) {
         scheduler.runTaskLater(plugin, Runnable {
             if (!player.isOnline) return@Runnable
 
-            p.corpseService.restoreCorpse(player)
-
             if (!player.isGhost()) return@Runnable
 
             if (p.authGate.shouldDefer(player)) {
@@ -29,6 +27,7 @@ class OnJoinListener(private val p: DeathproRemake): BaseListener(p) {
                 return@Runnable
             }
 
+            p.corpseService.restoreCorpse(player)
             p.ghostService.restoreGhostMode(player)
         }, 10L)
     }
