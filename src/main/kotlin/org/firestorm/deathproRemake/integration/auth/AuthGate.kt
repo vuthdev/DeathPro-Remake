@@ -11,16 +11,23 @@ import java.util.concurrent.ConcurrentHashMap
 
 class AuthGate(private val plugin: DeathproRemake) {
     private val hooks: List<AuthHook> = listOf(AuthMeHook(plugin), NLoginHook())
-    // pending: UUID -> timestamp (millis) when shouldDefer() first returned false.
-    // 0L = still deferring (waiting for authentication)
+    // pending: UUID -> timestamp (millis) when the player joined and was deferred.
+    // Used only as a safety-net timeout if the auth event never fires.
     private val pending = ConcurrentHashMap<UUID, Long>()
 
-    // Maximum time to wait for authentication before forcing restore (milliseconds)
-    private val maxDeferMillis = 5_000L
+    // Safety-net: force restore if pending for longer than this (millis).
+    // nLogin events should handle restoration immediately, so this is only
+    // for edge cases where an event is missed.
+    private val maxDeferMillis = 30_000L
 
     fun isEnabled(): Boolean =
         plugin.deathProConfig.auth.enabled && hooks.any { it.isPresent() }
 
+    /**
+     * Returns true if the player should be deferred (not yet authenticated).
+     * For nLogin: always defers until an auth event fires (onAuthenticated).
+     * For AuthMe: defers until isAuthenticated() returns true.
+     */
     fun shouldDefer(player: Player): Boolean =
         isEnabled() && hooks.none { it.isPresent() && isAuthenticated(it, player) }
 
@@ -28,7 +35,7 @@ class AuthGate(private val plugin: DeathproRemake) {
         runCatching { hook.isAuthenticated(player) }.getOrDefault(false)
 
     fun markPending(uuid: UUID) {
-        pending[uuid] = 0L
+        pending[uuid] = System.currentTimeMillis()
     }
 
     fun clear(uuid: UUID) {
@@ -41,14 +48,17 @@ class AuthGate(private val plugin: DeathproRemake) {
         pending.clear()
     }
 
-    /** Called by the nLogin authentication event listener when a player finishes authenticating. Restores ghost mode and corpse immediately. */
+    /** Called by the nLogin authentication event listener. Restores ghost mode and corpse immediately. */
     fun onAuthenticated(player: Player) {
         val uuid = player.uniqueId
-        val current = pending[uuid] ?: return
-        if (current == 0L) {
-            pending[uuid] = System.currentTimeMillis()
+        if (!isPending(uuid)) return
+
+        clogger.debug("AuthGate.onAuthenticated(${player.name}) - restoring ghost/corpse immediately")
+        clear(uuid)
+        if (player.isOnline && player.isGhost()) {
+            plugin.ghostService.restoreGhostMode(player)
+            plugin.corpseService.restoreCorpse(player)
         }
-        clogger.debug("AuthGate.onAuthenticated(${player.name}) - auth time recorded")
     }
 
     /**
@@ -76,10 +86,9 @@ class AuthGate(private val plugin: DeathproRemake) {
 
     fun tick() {
         val now = System.currentTimeMillis()
-        val delayMillis = maxDeferMillis
         pending.entries.toList().forEach { entry ->
             val uuid = entry.key
-            val authTime = entry.value
+            val joinTime = entry.value
             val player = Bukkit.getPlayer(uuid) ?: run {
                 clogger.debug("AuthGate.tick: player $uuid not online, clearing pending")
                 clear(uuid)
@@ -87,14 +96,10 @@ class AuthGate(private val plugin: DeathproRemake) {
             }
 
             if (shouldDefer(player)) {
-                // Player is still not authenticated
-                if (authTime == 0L) {
-                    // First time seeing this player deferred - record start time
-                    pending[uuid] = now
-                    clogger.debug("AuthGate.tick: player ${player.name} deferred (not authenticated), started defer timer")
-                } else if (now - authTime >= delayMillis) {
-                    // Deferred too long - force restore anyway
-                    clogger.warn("AuthGate.tick: player ${player.name} deferred for too long (${delayMillis / 1000}s), forcing restore")
+                // Still waiting for authentication event.
+                // Safety net: force restore if deferred too long.
+                if (now - joinTime >= maxDeferMillis) {
+                    clogger.warn("AuthGate.tick: player ${player.name} deferred for too long (${maxDeferMillis / 1000}s), forcing restore as safety net")
                     clear(uuid)
                     if (player.isOnline && player.isGhost()) {
                         plugin.ghostService.restoreGhostMode(player)
@@ -104,19 +109,12 @@ class AuthGate(private val plugin: DeathproRemake) {
                 return@forEach
             }
 
-            // Player is considered authenticated
-            val startTime = if (authTime == 0L) now else authTime
-            pending[uuid] = startTime
-
-            // If auth was just detected (via event or tick), check if enough time has passed
-            // for the login GUI to close, then restore immediately
-            if (now - startTime >= 100L) { // small buffer to let GUI close
-                clogger.debug("AuthGate.tick: player ${player.name} authenticated, restoring ghost/corpse")
-                clear(uuid)
-                if (player.isOnline && player.isGhost()) {
-                    plugin.ghostService.restoreGhostMode(player)
-                    plugin.corpseService.restoreCorpse(player)
-                }
+            // Player is authenticated (AuthMe case). Restore immediately.
+            clogger.debug("AuthGate.tick: player ${player.name} authenticated via tick, restoring ghost/corpse")
+            clear(uuid)
+            if (player.isOnline && player.isGhost()) {
+                plugin.ghostService.restoreGhostMode(player)
+                plugin.corpseService.restoreCorpse(player)
             }
         }
     }

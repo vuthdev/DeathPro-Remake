@@ -36,18 +36,18 @@ class OnJoinListener(private val p: DeathproRemake): BaseListener(p) {
             }, 20L)
         }
 
-        scheduler.runTaskLater(plugin, Runnable {
-            if (!player.isOnline) return@Runnable
+        // Only ghost players need auth-deferred corpse/ghost restore
+        if (!player.isGhost()) return
 
-            if (!player.isGhost()) return@Runnable
+        // Mark as pending immediately so nLogin auth events can find the player.
+        // Restoration happens in onAuthenticated() (event-driven) or tick() (safety net).
+        if (p.authGate.shouldDefer(player)) {
+            p.authGate.markPending(player.uniqueId)
+            return
+        }
 
-            if (p.authGate.shouldDefer(player)) {
-                p.authGate.markPending(player.uniqueId)
-                return@Runnable
-            }
-
-            p.corpseService.restoreCorpse(player)
-            p.ghostService.restoreGhostMode(player)
-        }, 10L)
+        // Not deferred (no auth plugin or already authenticated) — restore immediately
+        p.corpseService.restoreCorpse(player)
+        p.ghostService.restoreGhostMode(player)
     }
 }
