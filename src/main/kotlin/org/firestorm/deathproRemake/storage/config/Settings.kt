@@ -19,8 +19,6 @@ data class Settings(
 data class Auth(
     @Comment("Wait for players to log in via AuthMe or nLogin before their ghost body and corpse appear.")
     val enabled: Boolean = true,
-    @Comment("Seconds to wait after authentication before restoring ghost mode and corpse. Gives login plugins time to close their GUI.")
-    val delaySeconds: Int = 3,
 )
 
 @ConfigSerializable

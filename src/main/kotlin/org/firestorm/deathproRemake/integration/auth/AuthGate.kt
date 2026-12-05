@@ -9,9 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 class AuthGate(private val plugin: DeathproRemake) {
     private val hooks: List<AuthHook> = listOf(AuthMeHook(plugin), NLoginHook())
-    // pending: UUID -> timestamp (millis) when shouldDefer() first returned false.
-    // 0L = still deferring (waiting for authentication)
-    private val pending = ConcurrentHashMap<UUID, Long>()
+    private val pending = ConcurrentHashMap.newKeySet<UUID>()
 
     fun isEnabled(): Boolean =
         plugin.deathProConfig.auth.enabled && hooks.any { it.isPresent() }
@@ -23,55 +21,44 @@ class AuthGate(private val plugin: DeathproRemake) {
         runCatching { hook.isAuthenticated(player) }.getOrDefault(false)
 
     fun markPending(uuid: UUID) {
-        pending[uuid] = 0L
+        pending.add(uuid)
     }
 
     fun clear(uuid: UUID) {
         pending.remove(uuid)
     }
 
-    fun isPending(uuid: UUID): Boolean = pending.containsKey(uuid)
+    fun isPending(uuid: UUID): Boolean = pending.contains(uuid)
 
     fun clearAll() {
         pending.clear()
     }
 
-    /** Called by the nLogin authentication event listener when a player finishes authenticating. Records the authentication time so tick() can restore after the configured delay. */
+    /** Called by the nLogin authentication event listener when a player finishes authenticating. Restores ghost mode and corpse immediately. */
     fun onAuthenticated(player: Player) {
         val uuid = player.uniqueId
-        val current = pending[uuid] ?: return
-        if (current == 0L) {
-            pending[uuid] = System.currentTimeMillis()
+        if (!isPending(uuid)) return
+
+        clear(uuid)
+        if (player.isOnline && player.isGhost()) {
+            plugin.ghostService.restoreGhostMode(player)
+            plugin.corpseService.restoreCorpse(player)
         }
     }
 
     fun tick() {
-        val delayMillis = plugin.deathProConfig.auth.delaySeconds.toLong() * 1000L
-        for ((uuid, authTime) in pending.entries.toList()) {
+        pending.toList().forEach { uuid ->
             val player = Bukkit.getPlayer(uuid) ?: run {
                 clear(uuid)
-                continue
+                return@forEach
             }
 
-            if (shouldDefer(player)) {
-                // Player is still not authenticated - reset auth time
-                if (authTime != 0L) {
-                    pending[uuid] = 0L
-                }
-                continue
-            }
+            if (shouldDefer(player)) return@forEach
 
-            // Player is considered authenticated
-            val startTime = if (authTime == 0L) System.currentTimeMillis() else authTime
-            pending[uuid] = startTime
-
-            // Wait for the delay to give login plugins time to close their GUI
-            if (System.currentTimeMillis() - startTime >= delayMillis) {
-                clear(uuid)
-                if (player.isOnline && player.isGhost()) {
-                    plugin.ghostService.restoreGhostMode(player)
-                    plugin.corpseService.restoreCorpse(player)
-                }
+            clear(uuid)
+            if (player.isOnline && player.isGhost()) {
+                plugin.ghostService.restoreGhostMode(player)
+                plugin.corpseService.restoreCorpse(player)
             }
         }
     }
