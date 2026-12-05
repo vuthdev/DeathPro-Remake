@@ -4,6 +4,8 @@ import com.nickuc.login.api.nLoginAPI
 import com.nickuc.login.api.types.Identity
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class NLoginHook : AuthHook {
     override val pluginName = "nLogin"
@@ -13,9 +15,22 @@ class NLoginHook : AuthHook {
 
     override fun isAuthenticated(player: Player): Boolean {
         val api = nLoginAPI.getApi()
-        if (!api.isAvailable) return false
+        if (!api.isAvailable) {
+            org.firestorm.deathproRemake.DeathproRemake.instance.componentLogger
+                .debug("nLogin API not available for player ${player.name}")
+            return false
+        }
 
         val identity = Identity.ofKnownName(player.name)
-        return runCatching { api.isAuthenticated(identity) }.getOrDefault(false)
+        return runCatching {
+            val result = api.isAuthenticated(identity)
+            org.firestorm.deathproRemake.DeathproRemake.instance.componentLogger
+                .debug("nLogin isAuthenticated(${player.name}) = $result")
+            result
+        }.getOrElse { ex: Throwable ->
+            org.firestorm.deathproRemake.DeathproRemake.instance.componentLogger
+                .warn("nLogin isAuthenticated(${player.name}) threw: ${ex.message ?: "unknown"}")
+            false
+        }
     }
 }
