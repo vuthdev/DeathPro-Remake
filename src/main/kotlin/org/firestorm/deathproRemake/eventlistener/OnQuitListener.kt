@@ -26,6 +26,7 @@ class OnQuitListener(
 
         if (!player.isGhost()) return
 
+        p.ghostService.removeGhostEffects(player)
         GhostTaskManager.cancel(player.uniqueId)
         live?.let { seconds ->
             GhostRepository.updateRemaining(uuid, seconds)
