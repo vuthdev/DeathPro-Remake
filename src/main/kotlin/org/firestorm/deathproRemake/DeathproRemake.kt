@@ -11,6 +11,10 @@ import org.firestorm.deathproRemake.common.constants.BaseConstants
 import org.firestorm.deathproRemake.common.extension.clogger
 import org.firestorm.deathproRemake.common.extension.color
 import org.firestorm.deathproRemake.eventlistener.OnChatListener
+import org.firestorm.deathproRemake.eventlistener.OnCorpseChunkListener
+import org.firestorm.deathproRemake.repository.CorpseRegistry
+import org.firestorm.deathproRemake.repository.CorpseRepository
+import org.firestorm.deathproRemake.common.utils.IDGeneratorUtil
 import org.firestorm.deathproRemake.eventlistener.OnDeathListener
 import org.firestorm.deathproRemake.eventlistener.OnGhostStateListener
 import org.firestorm.deathproRemake.eventlistener.OnJoinListener
@@ -73,6 +77,7 @@ class DeathproRemake : JavaPlugin() {
 
         // connect to DB
         Db.connect(this)
+        IDGeneratorUtil.seedBelow(CorpseRepository.lowestIdOnMain())
 
         loadConfig()
 
@@ -92,6 +97,8 @@ class DeathproRemake : JavaPlugin() {
 
         // load all ghost from db into cache
         loadAllGhostsIntoCache()
+
+        corpseService.loadAll()
 
         Bukkit.getScheduler().runTaskTimer(this, Runnable { authGate.tick() }, 20L, 20L)
 
@@ -113,6 +120,7 @@ class DeathproRemake : JavaPlugin() {
         // clear corpse task
         CorpseTaskManager.cancelAll()
         GhostTaskManager.cancelAll()
+        CorpseRegistry.clear()
 
         CountdownStore.snapshot().takeIf { it.isNotEmpty() }?.let {
             GhostRepository.flushNow(it)
@@ -142,6 +150,7 @@ class DeathproRemake : JavaPlugin() {
         OnGhostStateListener(this).register()
         OnPlayerCommandListener(this).register()
         OnChatListener(this).register()
+        OnCorpseChunkListener(this).register()
 
         // nLogin authentication event listener — only registered when nLogin is present
         if (Bukkit.getPluginManager().getPlugin("nLogin")?.isEnabled == true) {
