@@ -12,7 +12,9 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.min
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -75,6 +77,12 @@ object CorpseRepository {
                 remainingSeconds lessEq 0
             }
         }
+    }
+
+    // Blocking on purpose: runs at startup, before any new corpse can take an id.
+    fun lowestIdOnMain(): Int? = Db.queryOnMain {
+        val lowest = CorpseTable.corpseId.min()
+        CorpseTable.select(lowest).singleOrNull()?.get(lowest)
     }
 
     fun loadActive(): List<CorpseState> = Db.query {

@@ -13,6 +13,8 @@ import org.firestorm.deathproRemake.common.extension.color
 import org.firestorm.deathproRemake.eventlistener.OnChatListener
 import org.firestorm.deathproRemake.eventlistener.OnCorpseChunkListener
 import org.firestorm.deathproRemake.repository.CorpseRegistry
+import org.firestorm.deathproRemake.repository.CorpseRepository
+import org.firestorm.deathproRemake.common.utils.IDGeneratorUtil
 import org.firestorm.deathproRemake.eventlistener.OnDeathListener
 import org.firestorm.deathproRemake.eventlistener.OnGhostStateListener
 import org.firestorm.deathproRemake.eventlistener.OnJoinListener
@@ -75,6 +77,7 @@ class DeathproRemake : JavaPlugin() {
 
         // connect to DB
         Db.connect(this)
+        IDGeneratorUtil.seedBelow(CorpseRepository.lowestIdOnMain())
 
         loadConfig()
 
