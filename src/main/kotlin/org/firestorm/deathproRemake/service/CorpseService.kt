@@ -17,6 +17,7 @@ import org.firestorm.deathproRemake.base.BaseService
 import org.firestorm.deathproRemake.common.constants.BaseConstants
 import org.firestorm.deathproRemake.common.constants.DefaultSkins
 import org.firestorm.deathproRemake.common.extension.fromPlayerEquipment
+import org.firestorm.deathproRemake.common.utils.CorpseNames
 import org.firestorm.deathproRemake.common.utils.IDGeneratorUtil
 import org.firestorm.deathproRemake.common.utils.LocationUtil
 import org.firestorm.deathproRemake.common.utils.UserProfileUtil
@@ -149,7 +150,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
         val destroyEntity = CorpsePacketManager.destroyEntity(corpseId)
         Bukkit.getOnlinePlayers().forEach { playerManager.sendPacket(it, destroyEntity) }
 
-        val removeTeam = CorpsePacketManager.removeNPCNameTeam("npc_$corpseId")
+        val removeTeam = CorpsePacketManager.removeNPCNameTeam(CorpseNames.forEntity(corpseId))
         CorpseRegistry.sentTeams.removeCorpse(corpseId)
             .mapNotNull { Bukkit.getPlayer(it) }
             .forEach { playerManager.sendPacket(it, removeTeam) }
@@ -158,14 +159,13 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
     fun sendPacketEntity(viewerPlayer: Player, equipment: List<Equipment>, userProfile: UserProfile, entityId: Int, location: Location) {
         val pose = if (config.corpse.pose == CorpsePose.SWIMMING) EntityPose.SWIMMING else EntityPose.SLEEPING
         val createEntityMetadata = CorpsePacketManager.createEntityData(entityId, pose)
-        val createPlayerInfo = CorpsePacketManager.createPlayerInfo(userProfile)
-
-        val npcName = "npc_$entityId"
+        val npcName = CorpseNames.forEntity(entityId)
         val npcProfile = UserProfile(
             UUID.randomUUID(),              // fresh UUID per corpse so clients don't reuse a cached name
             npcName,
             userProfile.textureProperties   // keeps the skin
         )
+        val createPlayerInfo = CorpsePacketManager.createPlayerInfo(npcProfile)
 
         val yOffset = when (pose) {
             EntityPose.SWIMMING  -> -0.4
@@ -176,9 +176,9 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
             y += yOffset
         }
 
-        val spawnEntity = CorpsePacketManager.createSpawnPacket(userProfile, entityId, locationForPose)
+        val spawnEntity = CorpsePacketManager.createSpawnPacket(npcProfile, entityId, locationForPose)
 
-        val removePlayerInfo = CorpsePacketManager.removePlayerInfo(userProfile)
+        val removePlayerInfo = CorpsePacketManager.removePlayerInfo(npcProfile)
         val hideNPCName = CorpsePacketManager.hideNPCName(npcName, npcName)
         val applyEquipment = CorpsePacketManager.createEntityEquipment(equipment, entityId)
 
