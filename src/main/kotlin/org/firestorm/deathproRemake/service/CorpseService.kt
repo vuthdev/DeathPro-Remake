@@ -6,6 +6,7 @@ import com.github.retrooper.packetevents.protocol.player.TextureProperty
 import com.github.retrooper.packetevents.protocol.player.UserProfile
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes.player
 import org.bukkit.Bukkit
+import org.bukkit.Chunk
 import org.bukkit.GameRule
 import org.bukkit.Location
 import org.bukkit.entity.Entity
@@ -25,6 +26,7 @@ import org.firestorm.deathproRemake.model.CorpseState
 import org.firestorm.deathproRemake.model.NpcSkinData
 import org.firestorm.deathproRemake.model.PlayerEquipment
 import org.firestorm.deathproRemake.packets.CorpsePacketManager
+import org.firestorm.deathproRemake.repository.CorpseRegistry
 import org.firestorm.deathproRemake.repository.CorpseRepository
 import org.firestorm.deathproRemake.storage.config.CorpsePose
 import org.firestorm.deathproRemake.storage.database.Db
@@ -69,16 +71,15 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
         )
 
         CorpseRepository.insert(corpse)
+        CorpseRegistry.add(corpse)
 
         val task = startDestroyEntity(corpse)
         CorpseTaskManager.add(corpse.corpseId, taskId = task.taskId)
 
-        val equipmentList = equipment.fromPlayerEquipment()
-        for (onlinePlayers in Bukkit.getOnlinePlayers()) {
-            sendPacketEntity(onlinePlayers, equipmentList, userProfile, corpse.corpseId, groundLocation)
-        }
+        showToViewersOfChunk(corpse)
     }
 
+    // Visibility is handled by the chunk listener; this only resumes paused countdowns.
     fun restoreCorpse(player: Player) {
         Db.async {
             val state = CorpseRepository.loadActive()
@@ -91,33 +92,67 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
                         corpse.isExpired -> {
                             CorpseTaskManager.cancel(corpse.corpseId)
                             CorpseRepository.delete(corpse.corpseId)
+                            despawn(corpse.corpseId)
                         }
-                        else -> {
-                            val userProfile = UserProfile(
-                                UUID.randomUUID(),
-                                corpse.playerName,
-                                listOf(
-                                    TextureProperty("textures", corpse.skin.skinTexture, corpse.skin.skinSignature)
-                                )
-                            )
-
-                            sendPacketEntity(
-                                player,
-                                corpse.equipment.fromPlayerEquipment(),
-                                userProfile,
-                                corpse.corpseId,
-                                corpse.location
-                            )
-
-                            if (!CorpseTaskManager.isActive(corpse.corpseId)) {
-                                val task = startDestroyEntity(corpse)
-                                CorpseTaskManager.add(corpse.corpseId, taskId = task.taskId)
-                            }
+                        !CorpseTaskManager.isActive(corpse.corpseId) -> {
+                            val task = startDestroyEntity(corpse)
+                            CorpseTaskManager.add(corpse.corpseId, taskId = task.taskId)
                         }
                     }
                 }
             })
         }
+    }
+
+    // Countdowns stay paused until the owner rejoins (see restoreCorpse); only visibility is restored here.
+    fun loadAll() {
+        Db.async {
+            val active = CorpseRepository.loadActive().filterNot { it.isExpired }
+
+            scheduler.runTask(plugin, Runnable {
+                active.forEach { corpse ->
+                    CorpseRegistry.add(corpse)
+                    showToViewersOfChunk(corpse)
+                }
+            })
+        }
+    }
+
+    fun showCorpsesInChunk(viewer: Player, chunk: Chunk) {
+        CorpseRegistry.corpses.inChunk(chunk.world.name, chunk.x, chunk.z)
+            .forEach { showCorpse(viewer, it) }
+    }
+
+    private fun showToViewersOfChunk(corpse: CorpseState) {
+        val location = corpse.location
+        val world = location.world ?: return
+        val chunkKey = Chunk.getChunkKey(location)
+
+        world.players
+            .filter { it.isChunkSent(chunkKey) }
+            .forEach { showCorpse(it, corpse) }
+    }
+
+    private fun showCorpse(viewer: Player, corpse: CorpseState) {
+        val userProfile = UserProfile(
+            UUID.randomUUID(),
+            corpse.playerName,
+            listOf(TextureProperty("textures", corpse.skin.skinTexture, corpse.skin.skinSignature))
+        )
+
+        sendPacketEntity(viewer, corpse.equipment.fromPlayerEquipment(), userProfile, corpse.corpseId, corpse.location)
+    }
+
+    private fun despawn(corpseId: Int) {
+        CorpseRegistry.corpses.remove(corpseId)
+
+        val destroyEntity = CorpsePacketManager.destroyEntity(corpseId)
+        Bukkit.getOnlinePlayers().forEach { playerManager.sendPacket(it, destroyEntity) }
+
+        val removeTeam = CorpsePacketManager.removeNPCNameTeam("npc_$corpseId")
+        CorpseRegistry.sentTeams.removeCorpse(corpseId)
+            .mapNotNull { Bukkit.getPlayer(it) }
+            .forEach { playerManager.sendPacket(it, removeTeam) }
     }
 
     fun sendPacketEntity(viewerPlayer: Player, equipment: List<Equipment>, userProfile: UserProfile, entityId: Int, location: Location) {
@@ -156,7 +191,11 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
 
         scheduler.runTaskLater(plugin, Runnable {
             playerManager.sendPacket(viewerPlayer, removePlayerInfo)
-            playerManager.sendPacket(viewerPlayer, hideNPCName)
+            // The corpse may have expired during the delay; a team created now would never be removed.
+            if (CorpseRegistry.corpses.contains(entityId) &&
+                CorpseRegistry.sentTeams.markSent(viewerPlayer.uniqueId, entityId)) {
+                playerManager.sendPacket(viewerPlayer, hideNPCName)
+            }
         }, 10L)
     }
 
@@ -164,8 +203,6 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
         val corpseId = state.corpseId
         val ownerUuid = state.playerUuid
         var remaining = state.remainingSeconds
-        val removeTeam = CorpsePacketManager.removeNPCNameTeam("npc_$corpseId")
-        val destroyEntity = CorpsePacketManager.destroyEntity(corpseId)
         lateinit var task: BukkitTask
 
         task = scheduler.runTaskTimer(plugin, Runnable {
@@ -177,10 +214,7 @@ class CorpseService(override val plugin: DeathproRemake): BaseService(plugin) {
 //            }
 
             if (remaining <= 0L) {
-                for (onlinePlayers in Bukkit.getOnlinePlayers()) {
-                    playerManager.sendPacket(onlinePlayers, destroyEntity)
-                    playerManager.sendPacket(onlinePlayers, removeTeam)
-                }
+                despawn(corpseId)
                 CorpseRepository.delete(corpseId)
                 CorpseTaskManager.remove(corpseId)
                 task.cancel()
